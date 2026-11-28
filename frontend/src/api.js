@@ -1,7 +1,6 @@
-
 /* =========================
-   BANKFLOW - ETAPA 8
-   API REST
+   BANKFLOW - ETAPA 9
+   API REST EXPRESS
 ========================= */
 
 export const API_URL =
@@ -23,7 +22,11 @@ async function request(path, options = {}) {
   });
 
   if (!res.ok) {
-    throw new Error(`Eroare server: ${res.status}`);
+    const body = await res.json().catch(() => ({}));
+
+    throw new Error(
+      body.error || `Eroare server: ${res.status}`
+    );
   }
 
   if (res.status === 204) {
@@ -43,7 +46,6 @@ export function fetchConturi() {
 
 /* =========================
    GET - UN SINGUR CONT
-   NOU IN ETAPA 8
 ========================= */
 
 export function fetchCont(id) {

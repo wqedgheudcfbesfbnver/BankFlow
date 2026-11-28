@@ -986,3 +986,128 @@ has been preserved.
 
 The application is prepared for Stage 9,
 which introduces a custom Node.js and Express backend.
+
+## Stage 9 – Own Backend with Node.js and Express
+
+BankFlow now uses its own REST API developed with Node.js
+and Express, replacing json-server.
+
+### Implemented features
+
+- Express 5 backend
+- REST API with five routes
+- Server-side data validation
+- Automatic ID generation
+- CORS configuration
+- Centralized error handling
+- Health check endpoint
+- Frontend integration
+- In-memory data storage
+- Removal of json-server and db.json
+
+### REST API endpoints
+
+| Method | Endpoint | Description | Status |
+|---|---|---|---|
+| GET | /conturi | Get all accounts | 200 |
+| GET | /conturi/:id | Get account details | 200 |
+| POST | /conturi | Create account | 201 |
+| PATCH | /conturi/:id | Update account | 200 |
+| DELETE | /conturi/:id | Delete account | 204 |
+| GET | /health | Check server status | 200 |
+
+### HTTP error codes
+
+- 400 Bad Request – Invalid data
+- 404 Not Found – Account or route not found
+- 500 Internal Server Error – Server error
+
+### Server-side validation
+
+- accountName: required, maximum 100 characters
+- accountType: Current, Savings or Deposit
+- active: boolean
+- category: Personal, Salary or Savings
+- user: non-empty string
+- id: positive integer
+
+### How to run
+
+Terminal 1 – Backend:
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+Backend: http://localhost:3001
+
+Terminal 2 – Frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend: http://localhost:5173
+
+### API testing
+
+```bash
+curl.exe -i http://localhost:3001/health
+curl.exe -i http://localhost:3001/conturi
+curl.exe -i http://localhost:3001/conturi/1
+```
+
+PowerShell – Create an account:
+
+```powershell
+'{"accountName":"Test","accountType":"Savings","active":false}' | curl.exe -i -X POST http://localhost:3001/conturi -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Update the account:
+
+```powershell
+'{"active":true}' | curl.exe -i -X PATCH http://localhost:3001/conturi/7 -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Invalid account:
+
+```powershell
+'{"accountName":""}' | curl.exe -i -X POST http://localhost:3001/conturi -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Delete the account:
+
+```bash
+curl.exe -i -X DELETE http://localhost:3001/conturi/7
+```
+
+Test HTTP 404:
+
+```bash
+curl.exe -i http://localhost:3001/conturi/999
+```
+
+Use the ID returned by POST instead of 7 if necessary.
+
+### Data storage
+
+Data is currently stored in server memory.
+All changes are reset when the backend restarts.
+MariaDB integration will be implemented in Stage 10.
+
+### Project status
+
+- [x] Stage 1 – Static mockup
+- [x] Stage 2 – JavaScript
+- [x] Stage 3 – User interface
+- [x] Stage 4 – React and Vite
+- [x] Stage 5 – React components
+- [x] Stage 6 – REST API integration
+- [x] Stage 7 – CRUD operations
+- [x] Stage 8 – Routing and detail page
+- [x] Stage 9 – Own backend with Express
+- [ ] Stage 10 – MariaDB and full CRUD
