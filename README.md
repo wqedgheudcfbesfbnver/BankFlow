@@ -1111,3 +1111,15 @@ MariaDB integration will be implemented in Stage 10.
 - [x] Stage 8 – Routing and detail page
 - [x] Stage 9 – Own backend with Express
 - [ ] Stage 10 – MariaDB and full CRUD
+
+## Stage 9 – Checklist
+
+| ID | Requirement | Where (permalink) | How to check |
+|---|---|---|---|
+| S9-R1 | Express API starts on port 3001 | [package.json](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/backend/package.json), [server.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/backend/src/server.js) | Run npm run dev and open /health |
+| S9-R2 | All five REST routes work correctly | [conturi.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/backend/src/routes/conturi.js) | Test GET, POST, PATCH and DELETE using curl |
+| S9-R3 | Invalid data returns HTTP 400 | [validation.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/backend/src/validation.js) | POST with an empty accountName |
+| S9-R4 | React works without json-server | [api.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/frontend/src/api.js), [package.json](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/frontend/package.json) | Start Express and React and test the application |
+| S9-R5 | No CORS errors | [app.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/backend/src/app.js) | Open browser console and reload |
+| S9-R6 | README and AI log completed | [README.md](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/README.md), [AI log](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/ai-log/etapa-09.md) | Read the documentation |
+| S9-R7 | Stage 9 commit pushed | [Stage 9 commit](https://github.com/wqedgheudcfbesfbnver/BankFlow/commit/e3a530e8038fa63926d7d2a0693507f2eeb4fceb) | Check GitHub commit history |
