@@ -10,8 +10,8 @@
 
 **Prompturi utilizate:**
 
-- Analiza proiectului BankFlow finalizat până la Etapa 9 și implementarea primei părți din Etapa 10 cu MariaDB, Docker Compose, schemă SQL și CRUD persistent.
-- Continuarea implementării Etapei 10 cu ruta pentru categorii, interogări parametrizate, categorii nullable, editare și ștergere din pagina de detalii, verificări și documentație.
+- Analiza proiectului BankFlow finalizat până la Etapa 9 și explicarea primei părți din Etapa 10 cu MariaDB, Docker Compose, schemă SQL și CRUD persistent.
+- Continuarea explicarii Etapei 10 cu ruta pentru categorii, interogări parametrizate, categorii nullable, editare și ștergere din pagina de detalii, verificări și documentație.
 
 ## Răspunsurile și contribuția AI
 
