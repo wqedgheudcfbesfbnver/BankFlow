@@ -1152,17 +1152,17 @@ The site runs at http://localhost:5173 and the API at http://localhost:3001. Use
 
 ### Stage 10 checklist
 
-| ID | Requirement | Where | Verification |
+| ID | Requirement | Where (permalink) | How to check |
 |---|---|---|---|
-| S10-R1 | MariaDB 11.4, healthcheck, persistent volume | `docker-compose.yml` | `docker compose ps` |
-| S10-R2 | Database tables, constraints and seed data | `database/schema.sql` | Inspect schema and rows |
-| S10-R3 | Dedicated DB user and ignored secrets | `.env.example`, `.gitignore` | `git status --ignored` |
-| S10-R4 | Parameterized account CRUD | `backend/src/routes/conturi.js` | Call the five `/conturi` routes |
-| S10-R5 | Categories endpoint and nullable category | `backend/src/routes/categorii.js` | Call `GET /categorii` |
-| S10-R6 | Frontend categories, search, filters and editing | `frontend/src/pages/ConturiPage.jsx`, `ContDetaliuPage.jsx` | Use the UI actions |
-| S10-R7 | Loading, errors and test IDs | frontend pages and components | Run build and lint |
-| S10-R8 | Persistence across restarts | MariaDB volume and API | Restart backend and query `/conturi` |
-| S10-R9 | Documentation and AI log | `ai-log/etapa-10.md` | Read the Stage 10 log |
+| S10-R1 | Three tables with primary and foreign keys | [schema.sql](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/database/schema.sql#L1-L22) | Inspect the three CREATE TABLE statements, foreign keys and delete actions |
+| S10-R2 | Data survives server and container restart | [docker-compose.yml](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/docker-compose.yml#L13-L23), [db.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/backend/src/db.js#L4-L17) | Restart the backend and container, then query `/conturi` |
+| S10-R3 | List shows the category name via JOIN | [conturi.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/backend/src/routes/conturi.js#L8-L14) | Call `GET /conturi` and inspect `category` |
+| S10-R4 | Add, edit, toggle and delete from the UI | [ConturiPage.jsx](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/frontend/src/pages/ConturiPage.jsx#L47-L70), [ContDetaliuPage.jsx](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/frontend/src/pages/ContDetaliuPage.jsx#L54-L84) | Use the form, toggle, edit and delete controls |
+| S10-R5 | No SQL built from client values | [conturi.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/backend/src/routes/conturi.js#L33-L35), [conturi.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/backend/src/routes/conturi.js#L78-L82), [conturi.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/backend/src/routes/conturi.js#L121-L123) | Inspect placeholders and the explicit UPDATE column list |
+| S10-R6 | `.env` not on GitHub, app user is not root | [.env.example](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/backend/.env.example#L1-L7), [.gitignore](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/backend/.gitignore#L1-L5), [docker-compose.yml](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/docker-compose.yml#L7-L10) | Inspect the ignored secret and dedicated `DB_USER` configuration |
+| S10-R7 | Docker Compose starts the DB and `down -v` resets it | [docker-compose.yml](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/docker-compose.yml#L1-L23) | Run `docker compose up -d` and use `docker compose down -v` only for a deliberate reset |
+| S10-R8 | README Stage 10 section and AI log | [README.md](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/README.md#L1127-L1164), [ai-log/etapa-10.md](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/fa1dac403ef035b3007bd7af817ba0d45102375f/ai-log/etapa-10.md#L1-L28) | Read the Stage 10 documentation |
+| S10-R9 | Stage 10 commit pushed | [Stage 10 commit](https://github.com/wqedgheudcfbesfbnver/BankFlow/commit/fa1dac403ef035b3007bd7af817ba0d45102375f) | Inspect the repository commit history |
 
 ## Stage 11 - JWT authentication
 
