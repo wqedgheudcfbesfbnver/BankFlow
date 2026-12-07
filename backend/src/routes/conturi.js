@@ -1,180 +1,144 @@
-/* =========================
-   BANKFLOW - ETAPA 9
-   RUTE REST
-========================= */
-
 import { Router } from "express";
+import { inTranzactie, pool } from "../db.js";
 import { parseId, valideazaCont } from "../validation.js";
 
 const router = Router();
+const DEMO_USER_ID = 1;
 
-/* =========================
-   DATE STOCATE IN MEMORIE
-========================= */
+const SELECT_CONT = `
+  SELECT c.id, c.user_id, c.categorie_id, c.accountName,
+         c.active, c.accountType, c.created_at,
+         cat.name AS category, u.name AS user
+  FROM conturi AS c
+  JOIN users AS u ON u.id = c.user_id
+  LEFT JOIN categorii AS cat ON cat.id = c.categorie_id
+`;
 
-let conturi = [
-  {
-    id: 1,
-    accountName: "Cont curent",
-    active: true,
-    accountType: "Current",
-    category: "Personal",
-    user: "Ana"
-  },
-  {
-    id: 2,
-    accountName: "Cont economii",
-    active: true,
-    accountType: "Savings",
-    category: "Savings",
-    user: "Ana"
-  },
-  {
-    id: 3,
-    accountName: "Depozit vacanta",
-    active: false,
-    accountType: "Deposit",
-    category: "Savings",
-    user: "Ana"
-  },
-  {
-    id: 4,
-    accountName: "Cont salariu",
-    active: true,
-    accountType: "Current",
-    category: "Salary",
-    user: "Ana"
-  },
-  {
-    id: 5,
-    accountName: "Depozit pentru masina",
-    active: false,
-    accountType: "Deposit",
-    category: "Personal",
-    user: "Ana"
-  },
-  {
-    id: 6,
-    accountName: "Cont test etapa 7",
-    active: false,
-    accountType: "Savings",
-    category: "Personal",
-    user: "Ana"
-  }
-];
-
-let nextId = 7;
-
-/* =========================
-   CAUTARE CONT DUPA ID
-========================= */
-
-function gasesteIndex(req, res) {
-  const id = parseId(req.params.id);
-
-  if (!id) {
-    res.status(400).json({
-      error: "Id invalid"
-    });
-    return -1;
-  }
-
-  const index = conturi.findIndex(
-    (cont) => cont.id === id
-  );
-
-  if (index === -1) {
-    res.status(404).json({
-      error: "Contul nu exista"
-    });
-  }
-
-  return index;
+function serializeazaCont(cont) {
+  return { ...cont, active: Boolean(cont.active) };
 }
 
-/* =========================
-   GET - TOATE CONTURILE
-========================= */
-
-router.get("/", (req, res) => {
-  res.status(200).json(conturi);
-});
-
-/* =========================
-   GET - UN SINGUR CONT
-========================= */
-
-router.get("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-
-  if (index === -1) return;
-
-  res.status(200).json(conturi[index]);
-});
-
-/* =========================
-   POST - ADAUGARE CONT
-========================= */
-
-router.post("/", (req, res) => {
-  const { erori, date } = valideazaCont(
-    req.body ?? {}
+async function citesteCont(executor, id) {
+  const [randuri] = await executor.query(
+    `${SELECT_CONT} WHERE c.id = ? AND c.user_id = ?`,
+    [id, DEMO_USER_ID]
   );
 
-  if (erori.length > 0) {
-    return res.status(400).json({
-      error: erori.join("; ")
-    });
+  return randuri[0] ? serializeazaCont(randuri[0]) : null;
+}
+
+async function gasesteCategorie(conexiune, category) {
+  if (category === null) return null;
+
+  const [randuri] = await conexiune.query(
+    "SELECT id FROM categorii WHERE name = ?",
+    [category]
+  );
+
+  if (!randuri[0]) {
+    throw Object.assign(
+      new Error("Categoria contului este invalida"),
+      { status: 400 }
+    );
   }
 
-  const cont = {
-    id: nextId++,
-    ...date
-  };
+  return randuri[0].id;
+}
 
-  conturi.push(cont);
+router.param("id", (req, res, next, value) => {
+  const id = parseId(value);
+  if (!id) return res.status(400).json({ error: "Id invalid" });
+
+  req.contId = id;
+  next();
+});
+
+router.get("/", async (req, res) => {
+  const [randuri] = await pool.query(
+    `${SELECT_CONT} WHERE c.user_id = ? ORDER BY c.id`,
+    [DEMO_USER_ID]
+  );
+
+  res.json(randuri.map(serializeazaCont));
+});
+
+router.get("/:id", async (req, res) => {
+  const cont = await citesteCont(pool, req.contId);
+  if (!cont) return res.status(404).json({ error: "Contul nu exista" });
+
+  res.json(cont);
+});
+
+router.post("/", async (req, res) => {
+  const { erori, date } = valideazaCont(req.body ?? {});
+  if (erori.length) return res.status(400).json({ error: erori.join("; ") });
+
+  const cont = await inTranzactie(async (conexiune) => {
+    const categorieId = await gasesteCategorie(conexiune, date.category);
+    const [rezultat] = await conexiune.query(
+      `INSERT INTO conturi
+       (user_id, categorie_id, accountName, active, accountType)
+       VALUES (?, ?, ?, ?, ?)`,
+      [DEMO_USER_ID, categorieId, date.accountName, date.active, date.accountType]
+    );
+
+    return citesteCont(conexiune, rezultat.insertId);
+  });
 
   res.status(201).json(cont);
 });
 
-/* =========================
-   PATCH - MODIFICARE CONT
-========================= */
+router.patch("/:id", async (req, res) => {
+  const cont = await inTranzactie(async (conexiune) => {
+    const [randuri] = await conexiune.query(
+      `SELECT id, categorie_id, accountName, active, accountType
+       FROM conturi WHERE id = ? AND user_id = ? FOR UPDATE`,
+      [req.contId, DEMO_USER_ID]
+    );
+    const existent = randuri[0];
 
-router.patch("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
+    if (!existent) return null;
 
-  if (index === -1) return;
+    const { erori, date } = valideazaCont(req.body ?? {}, { partial: true });
+    if (erori.length) {
+      throw Object.assign(new Error(erori.join("; ")), { status: 400 });
+    }
 
-  const { erori, date } = valideazaCont(
-    req.body ?? {},
-    { partial: true }
-  );
+    const categorieId = date.category === undefined
+      ? existent.categorie_id
+      : await gasesteCategorie(conexiune, date.category);
+    const coloanePermise = [
+      "categorie_id", "accountName", "active", "accountType"
+    ];
+    const valori = {
+      categorie_id: categorieId,
+      accountName: date.accountName ?? existent.accountName,
+      active: date.active ?? existent.active,
+      accountType: date.accountType ?? existent.accountType
+    };
 
-  if (erori.length > 0) {
-    return res.status(400).json({
-      error: erori.join("; ")
-    });
-  }
+    await conexiune.query(
+      `UPDATE conturi SET ${coloanePermise.map((coloana) => `${coloana} = ?`).join(", ")}
+       WHERE id = ? AND user_id = ?`,
+      [...coloanePermise.map((coloana) => valori[coloana]), req.contId, DEMO_USER_ID]
+    );
 
-  conturi[index] = {
-    ...conturi[index],
-    ...date
-  };
+    return citesteCont(conexiune, req.contId);
+  });
 
-  res.status(200).json(conturi[index]);
+  if (!cont) return res.status(404).json({ error: "Contul nu exista" });
+  res.json(cont);
 });
 
-/* =========================
-   DELETE - STERGERE CONT
-========================= */
+router.delete("/:id", async (req, res) => {
+  const [rezultat] = await pool.query(
+    "DELETE FROM conturi WHERE id = ? AND user_id = ?",
+    [req.contId, DEMO_USER_ID]
+  );
 
-router.delete("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-
-  if (index === -1) return;
-
-  conturi.splice(index, 1);
+  if (!rezultat.affectedRows) {
+    return res.status(404).json({ error: "Contul nu exista" });
+  }
 
   res.status(204).end();
 });

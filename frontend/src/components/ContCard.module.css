@@ -111,6 +111,11 @@
   gap: 8px;
 }
 
+.category {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* =========================
    STAREA CONTULUI
 ========================= */

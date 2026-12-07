@@ -52,6 +52,10 @@ export function fetchCont(id) {
   return request(`/conturi/${encodeURIComponent(id)}`);
 }
 
+export function fetchCategorii() {
+  return request("/categorii");
+}
+
 /* =========================
    POST - ADAUGARE CONT
 ========================= */

@@ -1,31 +1,11 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import ContList from "../components/ContList.jsx";
 import ContForm from "../components/ContForm.jsx";
-
-import {
-  fetchConturi,
-  createCont,
-  updateCont,
-  deleteCont
-} from "../api.js";
-
-import {
-  TIPURI_API,
-  TIPURI_INTERFATA
-} from "../constants.js";
+import { createCont, deleteCont, fetchCategorii, fetchConturi, updateCont } from "../api.js";
+import { TIPURI_INTERFATA } from "../constants.js";
 
 import styles from "./ConturiPage.module.css";
-
-/* =========================
-   BANKFLOW - ETAPA 8
-   PAGINA PRINCIPALA
-========================= */
-
-/* =========================
-   ADAPTAREA DATELOR DIN API
-========================= */
 
 function adapteazaCont(cont) {
   return {
@@ -36,210 +16,97 @@ function adapteazaCont(cont) {
   };
 }
 
-/* =========================
-   COMPONENTA CONTURIPAGE
-========================= */
-
 export default function ConturiPage() {
-
   const [conturi, setConturi] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("id");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  /* =========================
-     GET - INCARCARE CONTURI
-  ========================= */
-
   useEffect(() => {
     let ignore = false;
-
-    async function loadConturi() {
-      try {
-        const data = await fetchConturi();
-
-        if (!Array.isArray(data)) {
-          throw new Error(
-            "API-ul nu a returnat o lista de conturi."
-          );
-        }
-
-        const conturiAdaptate = data.map(adapteazaCont);
-
+    Promise.all([fetchConturi(), fetchCategorii()])
+      .then(([accounts, categoryList]) => {
         if (!ignore) {
-          setConturi(conturiAdaptate);
+          setConturi(accounts.map(adapteazaCont));
+          setCategories(categoryList);
           setError(null);
         }
-
-      } catch (err) {
-        if (!ignore) {
-          setError(err.message);
-        }
-
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadConturi();
-
-    return () => {
-      ignore = true;
-    };
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => { ignore = true; };
   }, []);
 
-  /* =========================
-     POST - ADAUGARE CONT
-  ========================= */
-
-  async function handleAdd(contNou) {
-
-    const utilizator =
-      conturi.find((cont) => cont.user)?.user ??
-      "Utilizator";
-
-    const datePentruServer = {
-      accountName: contNou.nume,
-      accountType: TIPURI_API[contNou.tip],
-      active: contNou.activ,
-      category: "Personal",
-      user: utilizator
-    };
-
-    const creat = await createCont(datePentruServer);
-
-    setConturi((prev) => [
-      ...prev,
-      adapteazaCont(creat)
-    ]);
-
+  async function handleAdd(data) {
+    const creat = await createCont(data);
+    setConturi((prev) => [...prev, adapteazaCont(creat)]);
     setError(null);
   }
 
-  /* =========================
-     PATCH - ACTIVARE / DEZACTIVARE
-  ========================= */
-
   async function handleToggle(id) {
-
-    const cont = conturi.find((c) => c.id === id);
-
+    const cont = conturi.find((item) => item.id === id);
     if (!cont) return;
-
     try {
+      const actualizat = await updateCont(id, { active: !cont.activ });
+      setConturi((prev) => prev.map((item) => item.id === id ? adapteazaCont(actualizat) : item));
       setError(null);
-
-      const actualizat = await updateCont(id, {
-        active: !cont.activ
-      });
-
-      const contAdaptat = adapteazaCont(actualizat);
-
-      setConturi((prev) =>
-        prev.map((c) =>
-          c.id === id ? contAdaptat : c
-        )
-      );
-
     } catch (err) {
       setError(err.message);
     }
   }
-
-  /* =========================
-     DELETE - STERGERE CONT
-  ========================= */
 
   async function handleDelete(id) {
-
+    if (!window.confirm("Sigur vrei să ștergi acest cont?")) return;
     try {
-      setError(null);
-
       await deleteCont(id);
-
-      setConturi((prev) =>
-        prev.filter((c) => c.id !== id)
-      );
-
+      setConturi((prev) => prev.filter((item) => item.id !== id));
+      setError(null);
     } catch (err) {
       setError(err.message);
     }
   }
 
-  /* =========================
-     NUMAR CONTURI ACTIVE
-  ========================= */
+  const conturiAfisate = useMemo(() => {
+    const filtrate = conturi.filter((cont) => {
+      const cautare = cont.nume.toLowerCase().includes(search.toLowerCase());
+      const stare = filter === "all" || (filter === "active" ? cont.activ : !cont.activ);
+      return cautare && stare;
+    });
+    return filtrate.sort((a, b) => sort === "name"
+      ? a.nume.localeCompare(b.nume)
+      : a.id - b.id);
+  }, [conturi, search, filter, sort]);
 
-  const active = conturi.filter(
-    (cont) => cont.activ === true
-  ).length;
-
-  /* =========================
-     INTERFATA PAGINII
-  ========================= */
+  const active = conturi.filter((cont) => cont.activ).length;
 
   return (
     <div className={styles.grid}>
-
-      {/* FORMULAR ADAUGARE CONT */}
-
       <section className="panel">
-
         <h2>Adaugă cont bancar</h2>
-
-        <ContForm onAdd={handleAdd} />
-
+        <ContForm onAdd={handleAdd} categories={categories} />
       </section>
-
-      {/* LISTA CONTURILOR */}
 
       <section className="panel">
-
         <h2>Conturile mele</h2>
+        <p className={styles.summary}>{conturi.length} conturi bancare, dintre care {active} active</p>
 
-        {/* CONTOR CONTURI */}
+        <div className={styles.controls}>
+          <label htmlFor="search-account">Caută<input id="search-account" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+          <label htmlFor="filter-account">Filtru<select id="filter-account" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">Toate</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+          <label htmlFor="sort-account">Sortare<select id="sort-account" value={sort} onChange={(event) => setSort(event.target.value)}><option value="id">ID</option><option value="name">Nume</option></select></label>
+        </div>
 
-        <p className={styles.summary}>
-          {conturi.length} conturi bancare,
-          dintre care {active} active
-        </p>
-
-        {/* INCARCARE */}
-
-        {loading && (
-          <p
-            className="info"
-            data-testid="loading"
-          >
-            Se încarcă conturile bancare...
-          </p>
-        )}
-
-        {/* EROARE */}
-
-        {error && (
-          <p
-            className="error"
-            role="alert"
-            data-testid="error"
-          >
-            Eroare: {error}
-          </p>
-        )}
-
-        {/* AFISARE LISTA */}
-
-        {!loading && (
-          <ContList
-            conturi={conturi}
-            onToggle={handleToggle}
-            onDelete={handleDelete}
-          />
-        )}
-
+        {loading && <p className="info" data-testid="loading">Se încarcă conturile bancare...</p>}
+        {error && <p className="error" role="alert" data-testid="error">Eroare: {error}</p>}
+        {!loading && <ContList conturi={conturiAfisate} onToggle={handleToggle} onDelete={handleDelete} />}
       </section>
-
     </div>
   );
 }

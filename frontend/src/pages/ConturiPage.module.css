@@ -30,6 +30,33 @@
   color: var(--muted);
 }
 
+.controls {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.controls input,
+.controls select {
+  width: 100%;
+  padding: 10px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
 /* =========================
    RESPONSIVE
 ========================= */
@@ -43,6 +70,10 @@
 
   .summary {
     margin-bottom: 20px;
+  }
+
+  .controls {
+    grid-template-columns: 1fr;
   }
 
 }

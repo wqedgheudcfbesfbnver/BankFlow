@@ -31,6 +31,15 @@
   color: var(--text);
 }
 
+.checkboxLabel {
+  flex-direction: row !important;
+  align-items: center;
+}
+
+.checkboxLabel input {
+  width: auto;
+}
+
 /* =========================
    INPUT SI SELECT
 ========================= */

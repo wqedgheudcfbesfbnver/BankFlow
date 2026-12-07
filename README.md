@@ -1123,3 +1123,44 @@ MariaDB integration will be implemented in Stage 10.
 | S9-R5 | No CORS errors | [app.js](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/backend/src/app.js) | Open browser console and reload |
 | S9-R6 | README and AI log completed | [README.md](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/README.md), [AI log](https://github.com/wqedgheudcfbesfbnver/BankFlow/blob/e3a530e8038fa63926d7d2a0693507f2eeb4fceb/ai-log/etapa-09.md) | Read the documentation |
 | S9-R7 | Stage 9 commit pushed | [Stage 9 commit](https://github.com/wqedgheudcfbesfbnver/BankFlow/commit/e3a530e8038fa63926d7d2a0693507f2eeb4fceb) | Check GitHub commit history |
+
+## Stage 10 - MariaDB and full CRUD
+
+Stage 10 persists BankFlow accounts in MariaDB 11.4. Docker Compose starts the database on `127.0.0.1:3310`, with a persistent `db_data` volume and a healthcheck. The backend uses the dedicated `bankflow_app` user, parameterized queries, demo user ID 1, and a `SELECT 1` connection check before startup.
+
+The API exposes `GET /categorii` alongside the account CRUD routes. Account responses preserve `accountName`, `active`, `accountType`, `category`, and `user`, and include `created_at`. An account may have `category: null`.
+
+### Stage 10 Windows PowerShell setup
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+docker compose up -d --wait
+npm --prefix backend install
+npm --prefix backend run dev
+```
+
+In another PowerShell window:
+
+```powershell
+npm --prefix frontend install
+npm --prefix frontend run dev
+```
+
+The site runs at http://localhost:5173 and the API at http://localhost:3001. Use `docker compose stop` to stop MariaDB while keeping its volume.
+
+### Stage 10 checklist
+
+| ID | Requirement | Where | Verification |
+|---|---|---|---|
+| S10-R1 | MariaDB 11.4, healthcheck, persistent volume | `docker-compose.yml` | `docker compose ps` |
+| S10-R2 | Database tables, constraints and seed data | `database/schema.sql` | Inspect schema and rows |
+| S10-R3 | Dedicated DB user and ignored secrets | `.env.example`, `.gitignore` | `git status --ignored` |
+| S10-R4 | Parameterized account CRUD | `backend/src/routes/conturi.js` | Call the five `/conturi` routes |
+| S10-R5 | Categories endpoint and nullable category | `backend/src/routes/categorii.js` | Call `GET /categorii` |
+| S10-R6 | Frontend categories, search, filters and editing | `frontend/src/pages/ConturiPage.jsx`, `ContDetaliuPage.jsx` | Use the UI actions |
+| S10-R7 | Loading, errors and test IDs | frontend pages and components | Run build and lint |
+| S10-R8 | Persistence across restarts | MariaDB volume and API | Restart backend and query `/conturi` |
+| S10-R9 | Documentation and AI log | `ai-log/etapa-10.md` | Read the Stage 10 log |
+
+Stage 11 authentication and JWT are not implemented.

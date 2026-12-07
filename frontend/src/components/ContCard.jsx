@@ -66,6 +66,10 @@ export default function ContCard({
               {ETICHETE_TIP[cont.tip] ?? cont.tip}
             </span>
 
+            <span className={styles.category}>
+              {cont.category ?? "Fără categorie"}
+            </span>
+
           </div>
 
           {/* STAREA CONTULUI */}

@@ -6,6 +6,7 @@
 import express from "express";
 import cors from "cors";
 import conturiRouter from "./routes/conturi.js";
+import categoriiRouter from "./routes/categorii.js";
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.get("/health", (req, res) => {
 ========================= */
 
 app.use("/conturi", conturiRouter);
+app.use("/categorii", categoriiRouter);
 
 /* =========================
    EROARE 404

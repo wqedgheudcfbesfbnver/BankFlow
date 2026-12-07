@@ -1,179 +1,107 @@
-
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { fetchCont } from "../api.js";
+import ContForm from "../components/ContForm.jsx";
+import { deleteCont, fetchCategorii, fetchCont, updateCont } from "../api.js";
 import { ETICHETE_TIP, TIPURI_INTERFATA } from "../constants.js";
 
 import styles from "./ContDetaliuPage.module.css";
 
-/* =========================
-   BANKFLOW - ETAPA 8
-   PAGINA DETALII CONT
-========================= */
+function formatData(data) {
+  if (!data) return "Nespecificată";
+  return new Intl.DateTimeFormat("ro-RO", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  }).format(new Date(data));
+}
 
 export default function ContDetaliuPage() {
-
-  // Preluam ID-ul contului din adresa
   const { id } = useParams();
-
-  const [rezultat, setRezultat] = useState({
-    id: null,
-    cont: null,
-    error: null
-  });
-
-  const loading = rezultat.id !== id;
-  const cont = rezultat.cont;
-  const error = rezultat.error;
-
-  /* =========================
-     GET - DETALII CONT
-  ========================= */
+  const navigate = useNavigate();
+  const [cont, setCont] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [editare, setEditare] = useState(false);
 
   useEffect(() => {
     let ignore = false;
-
-    async function loadCont() {
-      try {
-        const data = await fetchCont(id);
-
+    Promise.all([fetchCont(id), fetchCategorii()])
+      .then(([account, categoryList]) => {
         if (!ignore) {
-          setRezultat({
-            id,
-            cont: data,
-            error: null
-          });
+          setCont(account);
+          setCategories(categoryList);
+          setError(null);
         }
-
-      } catch (err) {
-        if (!ignore) {
-          setRezultat({
-            id,
-            cont: null,
-            error: err.message
-          });
-        }
-      }
-    }
-
-    loadCont();
-
-    return () => {
-      ignore = true;
-    };
-
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => { ignore = true; };
   }, [id]);
 
-  /* =========================
-     INCARCARE
-  ========================= */
-
-  if (loading) {
-    return (
-      <p className="info" data-testid="loading">
-        Se încarcă detaliile contului...
-      </p>
-    );
-  }
-
-  /* =========================
-     EROARE SERVER SAU ID INEXISTENT
-  ========================= */
+  if (loading) return <p className="info" data-testid="loading">Se încarcă detaliile contului...</p>;
 
   if (error || !cont) {
     return (
       <section className="panel">
-
-        <p className="error" data-testid="error">
-          Contul bancar nu a putut fi încărcat:
-          {" "}
-          {error || "Cont inexistent."}
-        </p>
-
-        <Link to="/" className={styles.back}>
-          Înapoi la conturi
-        </Link>
-
+        <p className="error" data-testid="error">Contul bancar nu a putut fi încărcat: {error || "Cont inexistent."}</p>
+        <Link to="/" className={styles.back}>Înapoi la conturi</Link>
       </section>
     );
   }
 
-  /* =========================
-     ADAPTAREA DATELOR
-  ========================= */
+  async function salveaza(date) {
+    const actualizat = await updateCont(id, date);
+    setCont(actualizat);
+    setEditare(false);
+  }
 
-  const nume = cont.accountName ?? cont.nume;
-  const activ = cont.active ?? cont.activ ?? false;
+  async function sterge() {
+    if (!window.confirm("Sigur vrei să ștergi acest cont?")) return;
+    try {
+      await deleteCont(id);
+      navigate("/");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
-  const tip =
-    TIPURI_INTERFATA[cont.accountType] ??
-    cont.tip ??
-    "necunoscut";
-
+  const tip = TIPURI_INTERFATA[cont.accountType] ?? cont.tip ?? "necunoscut";
   const etichetaTip = ETICHETE_TIP[tip] ?? tip;
 
-  /* =========================
-     AFISAREA DETALIILOR
-  ========================= */
-
   return (
-    <section
-      className={`panel ${styles.detail}`}
-      data-testid="detail"
-    >
+    <section className={`panel ${styles.detail}`} data-testid="detail">
+      <Link to="/" className={styles.back}>Înapoi la conturi</Link>
 
-      <Link to="/" className={styles.back}>
-        Înapoi la conturi
-      </Link>
-
-      <h2
-        className={styles.title}
-        data-testid="detail-title"
-      >
-        {nume}
-      </h2>
-
-      <p className={styles.subtitle}>
-        Informațiile contului bancar
-      </p>
-
-      <dl className={styles.fields}>
-
-        <dt>Numele contului</dt>
-        <dd>{nume}</dd>
-
-        <dt>Tipul contului</dt>
-        <dd>
-          <span className={`badge badge-${tip}`}>
-            {etichetaTip}
-          </span>
-        </dd>
-
-        <dt>Stare</dt>
-        <dd>
-          <span
-            className={
-              activ
-                ? styles.active
-                : styles.inactive
-            }
-          >
-            {activ ? "Activ" : "Inactiv"}
-          </span>
-        </dd>
-
-        <dt>Categorie</dt>
-        <dd>{cont.category ?? "Nespecificată"}</dd>
-
-        <dt>Utilizator</dt>
-        <dd>{cont.user ?? "Nespecificat"}</dd>
-
-        <dt>ID cont</dt>
-        <dd>{cont.id}</dd>
-
-      </dl>
-
+      {editare ? (
+        <>
+          <h2 className={styles.title}>Editează contul</h2>
+          <ContForm initialCont={cont} categories={categories} onSubmit={salveaza} submitLabel="Salvează" />
+          <button type="button" className={styles.cancel} onClick={() => setEditare(false)}>Renunță</button>
+        </>
+      ) : (
+        <>
+          <h2 className={styles.title} data-testid="detail-title">{cont.accountName}</h2>
+          <p className={styles.subtitle}>Informațiile contului bancar</p>
+          <dl className={styles.fields}>
+            <dt>Numele contului</dt><dd>{cont.accountName}</dd>
+            <dt>Tipul contului</dt><dd><span className={`badge badge-${tip}`}>{etichetaTip}</span></dd>
+            <dt>Stare</dt><dd className={cont.active ? styles.active : styles.inactive}>{cont.active ? "Activ" : "Inactiv"}</dd>
+            <dt>Categorie</dt><dd>{cont.category ?? "Fără categorie"}</dd>
+            <dt>Utilizator</dt><dd>{cont.user ?? "Nespecificat"}</dd>
+            <dt>Creat la</dt><dd>{formatData(cont.created_at)}</dd>
+            <dt>ID cont</dt><dd>{cont.id}</dd>
+          </dl>
+          <div className={styles.actions}>
+            <button type="button" className="btn" onClick={() => setEditare(true)} data-testid="detail-edit">Editează</button>
+            <button type="button" className="btn-danger" onClick={sterge} data-testid="detail-delete">Șterge</button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

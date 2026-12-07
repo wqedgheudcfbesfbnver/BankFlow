@@ -70,9 +70,9 @@ export function valideazaCont(body, { partial = false } = {}) {
   /* VALIDARE CATEGORIE */
 
   if (!partial || body.category !== undefined) {
-    const categorie = body.category ?? "Personal";
+    const categorie = body.category === undefined ? "Personal" : body.category;
 
-    if (!CATEGORII.includes(categorie)) {
+    if (categorie !== null && !CATEGORII.includes(categorie)) {
       erori.push("Categoria contului este invalida");
     } else {
       date.category = categorie;

@@ -1,6 +1,7 @@
 
 {
   "resource": "conturi",
+  "categories": "categorii",
   "title": "accountName",
   "done": "active",
   "sample": {
