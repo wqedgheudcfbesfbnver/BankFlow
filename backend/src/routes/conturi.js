@@ -3,7 +3,6 @@ import { inTranzactie, pool } from "../db.js";
 import { parseId, valideazaCont } from "../validation.js";
 
 const router = Router();
-const DEMO_USER_ID = 1;
 
 const SELECT_CONT = `
   SELECT c.id, c.user_id, c.categorie_id, c.accountName,
@@ -18,10 +17,10 @@ function serializeazaCont(cont) {
   return { ...cont, active: Boolean(cont.active) };
 }
 
-async function citesteCont(executor, id) {
+async function citesteCont(executor, id, userId) {
   const [randuri] = await executor.query(
     `${SELECT_CONT} WHERE c.id = ? AND c.user_id = ?`,
-    [id, DEMO_USER_ID]
+    [id, userId]
   );
 
   return randuri[0] ? serializeazaCont(randuri[0]) : null;
@@ -56,14 +55,14 @@ router.param("id", (req, res, next, value) => {
 router.get("/", async (req, res) => {
   const [randuri] = await pool.query(
     `${SELECT_CONT} WHERE c.user_id = ? ORDER BY c.id`,
-    [DEMO_USER_ID]
+    [req.user.id]
   );
 
   res.json(randuri.map(serializeazaCont));
 });
 
 router.get("/:id", async (req, res) => {
-  const cont = await citesteCont(pool, req.contId);
+  const cont = await citesteCont(pool, req.contId, req.user.id);
   if (!cont) return res.status(404).json({ error: "Contul nu exista" });
 
   res.json(cont);
@@ -79,10 +78,10 @@ router.post("/", async (req, res) => {
       `INSERT INTO conturi
        (user_id, categorie_id, accountName, active, accountType)
        VALUES (?, ?, ?, ?, ?)`,
-      [DEMO_USER_ID, categorieId, date.accountName, date.active, date.accountType]
+      [req.user.id, categorieId, date.accountName, date.active, date.accountType]
     );
 
-    return citesteCont(conexiune, rezultat.insertId);
+    return citesteCont(conexiune, rezultat.insertId, req.user.id);
   });
 
   res.status(201).json(cont);
@@ -93,7 +92,7 @@ router.patch("/:id", async (req, res) => {
     const [randuri] = await conexiune.query(
       `SELECT id, categorie_id, accountName, active, accountType
        FROM conturi WHERE id = ? AND user_id = ? FOR UPDATE`,
-      [req.contId, DEMO_USER_ID]
+      [req.contId, req.user.id]
     );
     const existent = randuri[0];
 
@@ -120,10 +119,10 @@ router.patch("/:id", async (req, res) => {
     await conexiune.query(
       `UPDATE conturi SET ${coloanePermise.map((coloana) => `${coloana} = ?`).join(", ")}
        WHERE id = ? AND user_id = ?`,
-      [...coloanePermise.map((coloana) => valori[coloana]), req.contId, DEMO_USER_ID]
+      [...coloanePermise.map((coloana) => valori[coloana]), req.contId, req.user.id]
     );
 
-    return citesteCont(conexiune, req.contId);
+    return citesteCont(conexiune, req.contId, req.user.id);
   });
 
   if (!cont) return res.status(404).json({ error: "Contul nu exista" });
@@ -133,7 +132,7 @@ router.patch("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   const [rezultat] = await pool.query(
     "DELETE FROM conturi WHERE id = ? AND user_id = ?",
-    [req.contId, DEMO_USER_ID]
+    [req.contId, req.user.id]
   );
 
   if (!rezultat.affectedRows) {

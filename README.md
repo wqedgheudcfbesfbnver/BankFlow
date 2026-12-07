@@ -1095,9 +1095,8 @@ Use the ID returned by POST instead of 7 if necessary.
 
 ### Data storage
 
-Data is currently stored in server memory.
-All changes are reset when the backend restarts.
-MariaDB integration will be implemented in Stage 10.
+Data is stored in MariaDB through the backend connection pool.
+The database volume keeps changes after backend and container restarts.
 
 ### Project status
 
@@ -1110,7 +1109,9 @@ MariaDB integration will be implemented in Stage 10.
 - [x] Stage 7 – CRUD operations
 - [x] Stage 8 – Routing and detail page
 - [x] Stage 9 – Own backend with Express
-- [ ] Stage 10 – MariaDB and full CRUD
+- [x] Stage 10 – MariaDB and full CRUD
+- [x] Stage 11 – JWT authentication and account ownership
+- [ ] Stage 12 – Not implemented
 
 ## Stage 9 – Checklist
 
@@ -1163,4 +1164,33 @@ The site runs at http://localhost:5173 and the API at http://localhost:3001. Use
 | S10-R8 | Persistence across restarts | MariaDB volume and API | Restart backend and query `/conturi` |
 | S10-R9 | Documentation and AI log | `ai-log/etapa-10.md` | Read the Stage 10 log |
 
-Stage 11 authentication and JWT are not implemented.
+## Stage 11 - JWT authentication
+
+Stage 11 adds registration, login and session lookup through `/auth/register`, `/auth/login` and `/auth/me`. Passwords use bcrypt with cost 10 and are never returned by the API. JWTs use the private `JWT_SECRET` from `backend/.env` and expire after two hours.
+
+All `/conturi` operations require a Bearer token and filter by the authenticated user's ID. A user can only read, create, update and delete their own accounts. `/health`, `/auth/*` and `/categorii` remain available according to their route requirements.
+
+Demo accounts use the password `parola123`:
+
+| Name | Email |
+|---|---|
+| Ana Demo | `ana@bankflow.local` |
+| Bogdan Demo | `bogdan@bankflow.local` |
+
+The frontend stores the token under `bankflow_token`, checks `/auth/me` after refresh, protects the private pages and clears the session after a 401 response. The existing dark/light theme, search, filters, sorting and CRUD screens remain available.
+
+### Stage 11 checklist
+
+| ID | Requirement | Where | Verification |
+|---|---|---|---|
+| S11-R1 | bcrypt, JWT secret validation and expiry | `backend/src/server.js`, `backend/src/routes/auth.js` | Start without a valid secret and inspect startup rejection |
+| S11-R2 | Users, hashes and demo data | `database/schema.sql`, `database/migrate-etapa-11.sql` | Inspect users without exposing hashes |
+| S11-R3 | Register, login and current-user routes | `backend/src/routes/auth.js` | Call the three `/auth` routes |
+| S11-R4 | Bearer middleware and ownership filtering | `backend/src/middleware/auth.js`, `backend/src/routes/conturi.js` | Use Ana and Bogdan tokens |
+| S11-R5 | Auth context and protected routes | `frontend/src/auth`, `frontend/src/App.jsx` | Refresh, logout and open a private route |
+| S11-R6 | Login and registration UI | `frontend/src/pages/LoginPage.jsx`, `RegisterPage.jsx` | Submit both forms |
+| S11-R7 | Existing API contract and test IDs | `frontend/src/api.js`, `tw.json` | Run frontend checks |
+| S11-R8 | Automated API and ownership checks | local test commands | Verify status codes and account isolation |
+| S11-R9 | Documentation and AI log | `ai-log/etapa-11.md` | Read this checklist and the AI log |
+
+Stage 12 is not implemented.

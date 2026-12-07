@@ -7,6 +7,8 @@ import express from "express";
 import cors from "cors";
 import conturiRouter from "./routes/conturi.js";
 import categoriiRouter from "./routes/categorii.js";
+import authRouter from "./routes/auth.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
@@ -32,11 +34,13 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
+app.use("/auth", authRouter);
+
 /* =========================
    RUTE BANKFLOW
 ========================= */
 
-app.use("/conturi", conturiRouter);
+app.use("/conturi", requireAuth, conturiRouter);
 app.use("/categorii", categoriiRouter);
 
 /* =========================

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, Link } from "react-router-dom";
+import { useAuth } from "../auth/useAuth.js";
 import styles from "./Layout.module.css";
 
 /* =========================
@@ -35,6 +36,7 @@ function navClass({ isActive }) {
 export default function Layout() {
 
   const [tema, setTema] = useState(temaInitiala);
+  const { user, logout } = useAuth();
 
   /* =========================
      APLICAREA TEMEI
@@ -77,13 +79,7 @@ export default function Layout() {
             data-testid="nav"
           >
 
-            <NavLink
-              to="/"
-              end
-              className={navClass}
-            >
-              Conturile mele
-            </NavLink>
+            {user && <NavLink to="/" end className={navClass}>Conturile mele</NavLink>}
 
             <NavLink
               to="/despre"
@@ -93,6 +89,20 @@ export default function Layout() {
             </NavLink>
 
           </nav>
+
+          <div className={styles.accountActions}>
+            {user ? (
+              <>
+                <span className={styles.userName}>{user.name}</span>
+                <button type="button" className={styles.logout} onClick={logout} data-testid="logout">Ieșire</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className={styles.link}>Autentificare</Link>
+                <Link to="/register" className={styles.link}>Cont nou</Link>
+              </>
+            )}
+          </div>
 
           {/* MOD LUMINOS / INTUNECAT */}
 

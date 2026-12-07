@@ -1,6 +1,8 @@
 CREATE TABLE users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100) COLLATE utf8mb4_bin NOT NULL UNIQUE
+  name VARCHAR(100) COLLATE utf8mb4_bin NOT NULL,
+  email VARCHAR(254) COLLATE utf8mb4_bin NOT NULL UNIQUE,
+  parola_hash VARCHAR(60) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE categorii (
@@ -22,7 +24,9 @@ CREATE TABLE conturi (
     REFERENCES categorii (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-INSERT INTO users (id, name) VALUES (1, 'Ana');
+INSERT INTO users (id, name, email, parola_hash) VALUES
+  (1, 'Ana Demo', 'ana@bankflow.local', '$2b$10$1bF78gDWA6f6JJXTj5R/f.BFNCCP0sp/T/WA/IUrS6bk/KDoGCw0i'),
+  (2, 'Bogdan Demo', 'bogdan@bankflow.local', '$2b$10$tysA8I63OFna9u3EnJ/CNuAl7fUMc5elxlmQ3vXm4ME50ZV2vefe6');
 
 INSERT INTO categorii (id, name) VALUES
   (1, 'Personal'),
@@ -36,4 +40,6 @@ INSERT INTO conturi (id, user_id, categorie_id, accountName, active, accountType
   (4, 1, 2, 'Cont salariu', TRUE, 'Current'),
   (5, 1, 1, 'Depozit pentru masina', FALSE, 'Deposit'),
   (6, 1, 1, 'Cont test etapa 7', FALSE, 'Savings'),
-  (7, 1, NULL, 'Cont cheltuieli ocazionale', FALSE, 'Current');
+  (7, 1, NULL, 'Cont cheltuieli ocazionale', FALSE, 'Current'),
+  (8, 2, 1, 'Cont curent Bogdan', TRUE, 'Current'),
+  (9, 2, 3, 'Economii Bogdan', TRUE, 'Savings');
